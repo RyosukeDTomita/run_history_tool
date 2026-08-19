@@ -1,5 +1,8 @@
 # run_history_tool
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-0a0a0a?style=for-the-badge&labelColor=ffffff)](./LICENSE)
+[![技術者倫理 遵守済み](https://img.shields.io/badge/%E6%8A%80%E8%A1%93%E8%80%85%E5%80%AB%E7%90%86-%E9%81%B5%E5%AE%88%E6%B8%88%E3%81%BF-0a0a0a?style=for-the-badge&labelColor=ffffff)](https://技術者倫理.com)
+
 [Runkeeper](https://runkeeper.com/ja/)のランニング履歴を[Grafana](https://grafana.com/ja/)で可視化するツール一式。
 
 ![sample](./assets/sample.png)
@@ -42,6 +45,18 @@ unzip runkeeper-data-export.zip -d export/
 ./run.sh logs              # Grafana のログ
 ./run.sh test              # テスト
 ```
+
+### 3. 停止する
+
+```sh
+./run.sh down
+```
+
+中身は `podman pod rm -f runkeeper` で、pod(nginx + Grafana)をまとめて削除する。
+状態は `podman pod ps` と `podman ps -a --pod` で確認できる。
+
+変換済みの JSON は `grafana/data/` にそのまま残るので、次に見たいときは
+`./run.sh up` だけでよい。データも消したい場合は `grafana/data/` を手で削除する。
 
 ---
 
@@ -93,3 +108,5 @@ nix fmt            # treefmt (ormolu + nixfmt + mdformat)
 
 テストは純粋関数(GPX パース、距離・速度の計算、集計、JSON 出力、URL パース)を
 `testdata/sample.gpx` の実データ込みで検証する。
+
+---
