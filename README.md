@@ -2,6 +2,8 @@
 
 [Runkeeper](https://runkeeper.com/ja/)のランニング履歴を[Grafana](https://grafana.com/ja/)で可視化するツール一式。
 
+![sample](./assets/sample.png)
+
 ---
 
 ## ENVIRONMENT
