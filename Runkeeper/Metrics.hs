@@ -60,7 +60,7 @@ paceOf speed
 --
 -- 累積距離は区間をまたいで持ち越すが、区間の先頭点では直前点を持たないため
 -- 距離と速度は Nothing になる(一時停止をまたいだワープを速度として数えない)。
-toSamples :: SampleOptions -> Maybe ActivityId -> Track -> [Sample]
+toSamples :: SampleOptions -> ActivityId -> Track -> [Sample]
 toSamples options activityId track =
   smoothAll (soSmoothWindowS options) $
     walkSegments (trkStart track) 0 $
@@ -160,7 +160,7 @@ smoothSegment windowS samples = map at [0 .. count - 1]
       | otherwise = j
 
 -- | 1アクティビティぶんの集計。
-summarize :: Maybe ActivityId -> Track -> [Sample] -> ActivitySummary
+summarize :: ActivityId -> Track -> [Sample] -> ActivitySummary
 summarize activityId track samples =
   ActivitySummary
     { asActivityId = activityId,

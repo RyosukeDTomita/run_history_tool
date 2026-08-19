@@ -57,17 +57,21 @@ runghc Main.hs export/ --format json --split-dir grafana/data/points
 
 `Main.hs` の主なオプションは次のとおり。`--help` でも出る。
 
+`activity_id` は GPX のファイル名(拡張子なし)。Runkeeper が落とす GPX は
+`2025-11-26-155538.gpx` のように一意な名前になっているのでそのまま使える。
+
 | オプション | 内容 |
 | --- | --- |
 | `--summary` | トラックポイントではなく1アクティビティ1行の集計を出す |
 | `--format json\|ndjson` | 出力形式。複数アクティビティを1ファイルにまとめるなら ndjson (default: json) |
 | `-o FILE` | 出力先。省略すると標準出力 |
 | `--split-dir DIR` | アクティビティごとに DIR 配下へ分割出力する |
-| `--activity-id ID\|URL` | 出力に載せる activity_id。Runkeeper の URL を渡すと ID を抜き出す。省略時はファイル名(拡張子なし) |
 | `--smooth SEC` | 速度平滑化の窓幅(秒)。`0` で平滑化しない (default: 15) |
 | `--max-speed MPS` | この速度(m/s)を超える点を GPS ノイズとみなし累積距離から除く。`0` で無効 (default: 10) |
 
 ### 3. Grafana を起動する
+
+nginxで作成したデータを配信し、grafanaがそれを取得する。
 
 ```sh
 podman pod create --name runkeeper -p 3000:3000
@@ -128,4 +132,3 @@ GPX が持っているのは緯度・経度・標高・時刻の4つだけなの
 runghc Spec.hs # テスト
 nix fmt # treefmt(ormolu + nixfmt + mdformat)
 ```
-

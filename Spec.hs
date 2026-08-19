@@ -25,16 +25,13 @@ import Runkeeper.Model
     SampleOptions (..),
     Track (..),
     TrackPoint (..),
-    UserId (..),
     defaultSampleOptions,
   )
 import Runkeeper.Output (Format (..), encodeSamples, sampleToJson)
-import Runkeeper.Url (activityUrl, parseActivityRef)
 import Test.Hspec (Spec, describe, hspec, it, shouldBe, shouldSatisfy)
 
 main :: IO ()
 main = hspec $ do
-  urlSpec
   gpxSpec
   haversineSpec
   samplesSpec
@@ -45,6 +42,10 @@ main = hspec $ do
 ---------------------------------------------------------------------------
 -- テスト用のデータ組み立て
 ---------------------------------------------------------------------------
+
+-- | テスト用の activity_id。実運用では GPX のファイル名が入る。
+testId :: ActivityId
+testId = ActivityId "test"
 
 -- | 2025-11-26T00:00:00Z からの経過秒で時刻を作る。
 at :: Integer -> UTCTime
@@ -92,44 +93,6 @@ gpxWith body =
   \<trk><name><![CDATA[Sample Run]]></name><time>2025-11-26T06:55:38Z</time>\n"
     <> body
     <> "</trk></gpx>"
-
----------------------------------------------------------------------------
--- Runkeeper.Url
----------------------------------------------------------------------------
-
-urlSpec :: Spec
-urlSpec = describe "Runkeeper.Url.parseActivityRef" $ do
-  it "ユーザ ID 付きのフル URL から両方の ID を取れる" $ do
-    parseActivityRef "https://runkeeper.com/user/3914514526/activity/2620121300?activityList=true&"
-      `shouldBe` Right (Just (UserId 3914514526), ActivityId "2620121300")
-
-  it "クエリ無しのフル URL も読める" $ do
-    parseActivityRef "https://runkeeper.com/user/3914514526/activity/2620121300"
-      `shouldBe` Right (Just (UserId 3914514526), ActivityId "2620121300")
-
-  it "ユーザ ID を含まない URL では activity ID だけ取れる" $ do
-    parseActivityRef "https://runkeeper.com/activity/2620121300"
-      `shouldBe` Right (Nothing, ActivityId "2620121300")
-
-  it "裸の数字を activity ID として受ける" $ do
-    parseActivityRef "2620121300" `shouldBe` Right (Nothing, ActivityId "2620121300")
-
-  it "前後の空白を無視する" $ do
-    parseActivityRef "  2620121300  " `shouldBe` Right (Nothing, ActivityId "2620121300")
-
-  it "フラグメント付きでも読める" $ do
-    parseActivityRef "https://runkeeper.com/activity/2620121300#map"
-      `shouldBe` Right (Nothing, ActivityId "2620121300")
-
-  it "activity を含まない URL は失敗する" $ do
-    parseActivityRef "https://runkeeper.com/user/3914514526" `shouldSatisfy` isLeft
-
-  it "空文字は失敗する" $ do
-    parseActivityRef "" `shouldSatisfy` isLeft
-
-  it "activityUrl は parseActivityRef で往復できる" $ do
-    let url = activityUrl (UserId 3914514526) (ActivityId "2620121300")
-    parseActivityRef url `shouldBe` Right (Just (UserId 3914514526), ActivityId "2620121300")
 
 isLeft :: Either a b -> Bool
 isLeft (Left _) = True
@@ -233,17 +196,17 @@ samplesSpec = describe "Runkeeper.Metrics.toSamples" $ do
   let noSmoothing = defaultSampleOptions {soSmoothWindowS = 0}
 
   it "点の数だけレコードを作る" $ do
-    let samples = toSamples noSmoothing Nothing (trackOf [straightSegment 5 0 4])
+    let samples = toSamples noSmoothing testId (trackOf [straightSegment 5 0 4])
     length samples `shouldBe` 4
 
   it "区間の先頭点は距離も速度も Nothing" $ do
-    let samples = toSamples noSmoothing Nothing (trackOf [straightSegment 5 0 3])
+    let samples = toSamples noSmoothing testId (trackOf [straightSegment 5 0 3])
     fmap smDistM (headMay samples) `shouldBe` Just Nothing
     fmap smSpeedMps (headMay samples) `shouldBe` Just Nothing
     fmap smPaceSPerKm (headMay samples) `shouldBe` Just Nothing
 
   it "2点目以降は距離と速度が入る" $ do
-    let samples = toSamples noSmoothing Nothing (trackOf [straightSegment 5 0 3])
+    let samples = toSamples noSmoothing testId (trackOf [straightSegment 5 0 3])
     case drop 1 samples of
       (s : _) -> do
         smDistM s `shouldSatisfy` maybe False (closeTo 5)
@@ -259,7 +222,7 @@ samplesSpec = describe "Runkeeper.Metrics.toSamples" $ do
           [ TrackPoint (at 600) 0 (metersAsLon 1000) (Just 100),
             TrackPoint (at 601) 0 (metersAsLon 1005) (Just 100)
           ]
-        samples = toSamples noSmoothing Nothing (trackOf [segment1, segment2])
+        samples = toSamples noSmoothing testId (trackOf [segment1, segment2])
         firstOfSecond = drop 3 samples
     case firstOfSecond of
       (s : _) -> do
@@ -271,16 +234,16 @@ samplesSpec = describe "Runkeeper.Metrics.toSamples" $ do
       [] -> fail "区間2が無い"
 
   it "累積距離は単調非減少" $ do
-    let samples = toSamples noSmoothing Nothing (trackOf [straightSegment 5 0 5, straightSegment 5 600 5])
+    let samples = toSamples noSmoothing testId (trackOf [straightSegment 5 0 5, straightSegment 5 600 5])
         cums = map smCumDistM samples
     and (zipWith (<=) cums (drop 1 cums)) `shouldBe` True
 
   it "経過秒はトラック開始からの秒数" $ do
-    let samples = toSamples noSmoothing Nothing (trackOf [straightSegment 5 0 3])
+    let samples = toSamples noSmoothing testId (trackOf [straightSegment 5 0 3])
     map smElapsedS samples `shouldBe` [0, 1, 2]
 
   it "区間インデックスが振られる" $ do
-    let samples = toSamples noSmoothing Nothing (trackOf [straightSegment 5 0 2, straightSegment 5 600 2])
+    let samples = toSamples noSmoothing testId (trackOf [straightSegment 5 0 2, straightSegment 5 600 2])
     map smSeg samples `shouldBe` [0, 0, 1, 1]
 
   describe "外れ値" $ do
@@ -294,16 +257,16 @@ samplesSpec = describe "Runkeeper.Metrics.toSamples" $ do
             ]
 
     it "上限を超えた点に印を付ける" $ do
-      let samples = toSamples noSmoothing Nothing jumpy
+      let samples = toSamples noSmoothing testId jumpy
       map smOutlier samples `shouldBe` [False, True, False]
 
     it "外れ値を累積距離に足さない" $ do
-      let samples = toSamples noSmoothing Nothing jumpy
+      let samples = toSamples noSmoothing testId jumpy
       -- 100m のジャンプは捨て、その次の 5m だけが乗る
       fmap smCumDistM (lastMay samples) `shouldSatisfy` maybe False (closeTo 5)
 
     it "外れ値でも生の距離と速度は隠さず残す" $ do
-      let samples = toSamples noSmoothing Nothing jumpy
+      let samples = toSamples noSmoothing testId jumpy
       case drop 1 samples of
         (s : _) -> do
           smDistM s `shouldSatisfy` maybe False (closeTo 100)
@@ -311,34 +274,34 @@ samplesSpec = describe "Runkeeper.Metrics.toSamples" $ do
         [] -> fail "2点目が無い"
 
     it "上限を無効にすると全部計上する" $ do
-      let samples = toSamples (noSmoothing {soMaxSpeedMps = Nothing}) Nothing jumpy
+      let samples = toSamples (noSmoothing {soMaxSpeedMps = Nothing}) testId jumpy
       map smOutlier samples `shouldBe` [False, False, False]
       fmap smCumDistM (lastMay samples) `shouldSatisfy` maybe False (closeTo 105)
 
   describe "平滑化" $ do
     it "窓幅 0 なら平滑値を出さない" $ do
-      let samples = toSamples noSmoothing Nothing (trackOf [straightSegment 5 0 10])
+      let samples = toSamples noSmoothing testId (trackOf [straightSegment 5 0 10])
       all (isNothing . smSpeedMpsSmooth) samples `shouldBe` True
 
     it "等速なら平滑値も同じ速度になる" $ do
-      let samples = toSamples defaultSampleOptions Nothing (trackOf [straightSegment 5 0 30])
+      let samples = toSamples defaultSampleOptions testId (trackOf [straightSegment 5 0 30])
       case drop 15 samples of
         (s : _) -> smSpeedMpsSmooth s `shouldSatisfy` maybe False (closeTo 5)
         [] -> fail "点が足りない"
 
     it "先頭点にも平滑値が付く" $ do
-      let samples = toSamples defaultSampleOptions Nothing (trackOf [straightSegment 5 0 30])
+      let samples = toSamples defaultSampleOptions testId (trackOf [straightSegment 5 0 30])
       fmap smSpeedMpsSmooth (headMay samples) `shouldSatisfy` maybe False isJust
 
     it "平滑ペースは平滑速度と整合する" $ do
-      let samples = toSamples defaultSampleOptions Nothing (trackOf [straightSegment 5 0 30])
+      let samples = toSamples defaultSampleOptions testId (trackOf [straightSegment 5 0 30])
       case drop 15 samples of
         (s : _) -> smPaceSPerKmSmooth s `shouldSatisfy` maybe False (closeTo 200)
         [] -> fail "点が足りない"
 
     it "1点しかない区間では平滑値を出せない" $ do
       let single = [TrackPoint (at 0) 0 0 (Just 100)]
-          samples = toSamples defaultSampleOptions Nothing (trackOf [single])
+          samples = toSamples defaultSampleOptions testId (trackOf [single])
       fmap smSpeedMpsSmooth (headMay samples) `shouldBe` Just Nothing
 
 lastMay :: [a] -> Maybe a
@@ -352,7 +315,7 @@ lastMay xs = Just (last xs)
 summarySpec :: Spec
 summarySpec = describe "Runkeeper.Metrics.summarize" $ do
   let noSmoothing = defaultSampleOptions {soSmoothWindowS = 0}
-      summaryOf track = summarize Nothing track (toSamples noSmoothing Nothing track)
+      summaryOf track = summarize testId track (toSamples noSmoothing testId track)
 
   it "総距離は最終点の累積距離" $ do
     let track = trackOf [straightSegment 5 0 5]
@@ -418,7 +381,7 @@ summarySpec = describe "Runkeeper.Metrics.summarize" $ do
 outputSpec :: Spec
 outputSpec = describe "Runkeeper.Output" $ do
   let noSmoothing = defaultSampleOptions {soSmoothWindowS = 0}
-      samples = toSamples noSmoothing (Just (ActivityId "42")) (trackOf [straightSegment 5 0 3])
+      samples = toSamples noSmoothing (ActivityId "42") (trackOf [straightSegment 5 0 3])
       firstJson = fmap sampleToJson (headMay samples)
 
   it "全てのキーを常に出す" $ do
@@ -459,10 +422,6 @@ outputSpec = describe "Runkeeper.Output" $ do
     -- 複数アクティビティを1ファイルに混ぜても切り分けられるようにするため。
     let ids = map (lookupKey "activity_id" . Just . sampleToJson) samples
     ids `shouldBe` replicate 3 (Just (String "42"))
-
-  it "activity_id が無ければ null" $ do
-    let anonymous = toSamples noSmoothing Nothing (trackOf [straightSegment 5 0 1])
-    map (lookupKey "activity_id" . Just . sampleToJson) anonymous `shouldBe` [Just Null]
 
   it "ndjson は1点1行" $ do
     length (LBS8.lines (encodeSamples FormatNdjson samples)) `shouldBe` 3
@@ -507,7 +466,7 @@ fixtureSpec = describe "testdata/sample.gpx" $ do
     case parseGpx raw of
       Left err -> fail err
       Right track -> do
-        let samples = toSamples defaultSampleOptions Nothing track
+        let samples = toSamples defaultSampleOptions testId track
             segmentHeads = [s | s <- samples, smElapsedS s == firstElapsedOf (smSeg s) samples]
             firstElapsedOf seg ss = minimum [smElapsedS x | x <- ss, smSeg x == seg]
         length segmentHeads `shouldBe` 7
@@ -518,8 +477,8 @@ fixtureSpec = describe "testdata/sample.gpx" $ do
     case parseGpx raw of
       Left err -> fail err
       Right track -> do
-        let withFilter = toSamples defaultSampleOptions Nothing track
-            without = toSamples (defaultSampleOptions {soMaxSpeedMps = Nothing}) Nothing track
+        let withFilter = toSamples defaultSampleOptions testId track
+            without = toSamples (defaultSampleOptions {soMaxSpeedMps = Nothing}) testId track
             distanceOf ss = maybe 0 smCumDistM (lastMay ss)
         -- 実データでは冒頭の数点が 20m/s 超で、100m 以上を水増ししていた
         any smOutlier withFilter `shouldBe` True
@@ -530,7 +489,7 @@ fixtureSpec = describe "testdata/sample.gpx" $ do
     case parseGpx raw of
       Left err -> fail err
       Right track -> do
-        let cums = map smCumDistM (toSamples defaultSampleOptions Nothing track)
+        let cums = map smCumDistM (toSamples defaultSampleOptions testId track)
         and (zipWith (<=) cums (drop 1 cums)) `shouldBe` True
 
   it "平滑化した速度が人間の走行として妥当な範囲に収まる" $ do
@@ -538,7 +497,7 @@ fixtureSpec = describe "testdata/sample.gpx" $ do
     case parseGpx raw of
       Left err -> fail err
       Right track -> do
-        let speeds = [v | s <- toSamples defaultSampleOptions Nothing track, Just v <- [smSpeedMpsSmooth s]]
+        let speeds = [v | s <- toSamples defaultSampleOptions testId track, Just v <- [smSpeedMpsSmooth s]]
         -- 生値は 24 m/s(時速 86km)まで振れるが、平滑後は歩行〜走行の範囲に収まるはず
         maximum speeds `shouldSatisfy` (< 8)
 
@@ -547,7 +506,7 @@ fixtureSpec = describe "testdata/sample.gpx" $ do
     case parseGpx raw of
       Left err -> fail err
       Right track -> do
-        let summary = summarize Nothing track (toSamples defaultSampleOptions Nothing track)
+        let summary = summarize testId track (toSamples defaultSampleOptions testId track)
         asSegments summary `shouldBe` 7
         asPoints summary `shouldBe` 267
         -- 約 2.9km を 19分24秒(1164秒)ほど、実走 1160 秒

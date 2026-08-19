@@ -17,7 +17,6 @@ module Runkeeper.Output
     encodeSamples,
     encodeSummaries,
     sampleToJson,
-    summaryToJson,
   )
 where
 
@@ -74,7 +73,7 @@ encodeValues FormatJson values =
 sampleToJson :: Sample -> Value
 sampleToJson s =
   object
-    [ "activity_id" .= fmap unActivityId (smActivityId s),
+    [ "activity_id" .= unActivityId (smActivityId s),
       "seg" .= smSeg s,
       "time" .= isoText (smTime s),
       "time_ms" .= epochMillis (smTime s),
@@ -94,7 +93,7 @@ sampleToJson s =
 summaryToJson :: ActivitySummary -> Value
 summaryToJson a =
   object
-    [ "activity_id" .= fmap unActivityId (asActivityId a),
+    [ "activity_id" .= unActivityId (asActivityId a),
       "name" .= asName a,
       "time" .= isoText (asStart a),
       "time_ms" .= epochMillis (asStart a),

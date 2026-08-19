@@ -7,7 +7,6 @@
 -- 他所の GPX も食えるように 'laxElement' で名前空間を無視して要素名だけで照合する。
 module Runkeeper.Gpx
   ( parseGpx,
-    parseGpxFile,
   )
 where
 
@@ -23,10 +22,6 @@ import Text.Read (readMaybe)
 import Text.XML qualified as Xml
 import Text.XML.Cursor (Cursor, ($/), (&/))
 import Text.XML.Cursor qualified as Cursor
-
--- | ファイルから読んでパースする。
-parseGpxFile :: FilePath -> IO (Either String Track)
-parseGpxFile path = fmap parseGpx $ LBS.readFile path
 
 -- | GPX のバイト列を 'Track' にする。
 parseGpx :: LBS.ByteString -> Either String Track

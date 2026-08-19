@@ -6,7 +6,6 @@
 -- 平坦化・計算済みの情報 (Sample/ActivitySummary) を分けて持つ。
 module Runkeeper.Model
   ( ActivityId (..),
-    UserId (..),
     TrackPoint (..),
     Track (..),
     Sample (..),
@@ -25,10 +24,6 @@ import Data.Time (UTCTime)
 -- Runkeeper の URL 由来の数値 ID でも、GPX のファイル名(2025-11-26-155538 など)でもよい。
 -- Grafana では単に行を切り分けるキーとして使うので文字列で持つ。
 newtype ActivityId = ActivityId {unActivityId :: Text}
-  deriving (Eq, Ord, Show)
-
--- | Runkeeper のユーザ ID。URL の /user/<id> の部分。
-newtype UserId = UserId {unUserId :: Integer}
   deriving (Eq, Ord, Show)
 
 -- | GPX の <trkpt> 1点。GPX が持っているのは実質この4つだけ。
@@ -63,7 +58,7 @@ trackPoints track = concat $ trkSegments track
 -- Δt=0 の点では速度が定義できない。0 を入れると Grafana のグラフが
 -- 区間ごとにゼロまで落ちてしまう。
 data Sample = Sample
-  { smActivityId :: Maybe ActivityId,
+  { smActivityId :: ActivityId,
     -- | <trkseg> のインデックス(0 始まり)
     smSeg :: Int,
     smTime :: UTCTime,
@@ -115,7 +110,7 @@ defaultSampleOptions =
 
 -- | 1アクティビティ = 1行の集計。Grafana の Stat/Table パネル用。
 data ActivitySummary = ActivitySummary
-  { asActivityId :: Maybe ActivityId,
+  { asActivityId :: ActivityId,
     asName :: Text,
     asStart :: UTCTime,
     asEnd :: UTCTime,

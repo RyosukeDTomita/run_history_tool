@@ -23,7 +23,6 @@ import Runkeeper.Model
     defaultSampleOptions,
   )
 import Runkeeper.Output (Format (..), encodeSamples, encodeSummaries, parseFormat)
-import Runkeeper.Url (parseActivityRef)
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, listDirectory)
 import System.Exit (exitFailure)
 import System.FilePath (takeBaseName, takeExtension, (</>))
@@ -36,8 +35,6 @@ import System.IO (hPutStrLn, stderr)
 data Options = Options
   { -- | 変換する .gpx ファイル、またはそれを含むディレクトリ。
     optInputs :: [FilePath],
-    -- | activity_id の明示指定。省略時はファイル名から決める。
-    optActivityId :: Maybe String,
     optFormat :: Format,
     optOutput :: Maybe FilePath,
     optSummary :: Bool,
@@ -53,15 +50,6 @@ optionsParser =
       ( strArgument
           ( metavar "GPX..."
               <> help ".gpx ファイル、またはそれを含むディレクトリ"
-          )
-      )
-    <*> optional
-      ( strOption
-          ( long "activity-id"
-              <> metavar "ID|URL"
-              <> help
-                "出力に載せる activity_id。Runkeeper の URL を渡すと ID を抜き出す。\
-                \省略時はファイル名(拡張子なし)を使う"
           )
       )
     <*> option
@@ -143,14 +131,12 @@ run options = do
   case files of
     [] -> die ".gpx ファイルが1つも見つからない"
     _ -> pure ()
-  explicit <- traverse resolveActivityId (optActivityId options)
   tracks <- forM files $ \path -> do
     raw <- LBS.readFile path
     track <- orDie (\err -> "[" <> path <> "] " <> err) (parseGpx raw)
-    -- 明示指定が無ければファイル名を識別子にする。
+    -- ファイル名をそのまま識別子にする。
     -- Runkeeper が落とす GPX は 2025-11-26-155538.gpx のように一意な名前になっている。
-    let activityId = maybe (ActivityId (Text.pack (takeBaseName path))) id explicit
-    pure (Just activityId, track)
+    pure (ActivityId (Text.pack (takeBaseName path)), track)
   case optSplitDir options of
     Just directory -> emitSplit options directory tracks
     Nothing -> emit options tracks
@@ -168,18 +154,11 @@ expandInput path = do
   where
     isGpx name = Text.toLower (Text.pack (takeExtension name)) == ".gpx"
 
--- | --activity-id は裸の ID でも Runkeeper の URL でも受ける。
-resolveActivityId :: String -> IO ActivityId
-resolveActivityId raw
-  | "http" `List.isPrefixOf` raw =
-      fmap snd $ orDie id $ parseActivityRef (Text.pack raw)
-  | otherwise = pure $ ActivityId (Text.pack raw)
-
 -- | アクティビティごとに1ファイルずつ書き出す。
 --
 -- 全部を1ファイルにすると数十MBになり、Grafana が毎クエリで読むには重すぎる。
 -- 分割しておけば、ダッシュボード変数で選んだ1本だけを引ける。
-emitSplit :: Options -> FilePath -> [(Maybe ActivityId, Track)] -> IO ()
+emitSplit :: Options -> FilePath -> [(ActivityId, Track)] -> IO ()
 emitSplit options directory tracks = do
   createDirectoryIfMissing True directory
   mapM_ writeOne tracks
@@ -190,7 +169,7 @@ emitSplit options directory tracks = do
       FormatNdjson -> ".ndjson"
 
     writeOne (activityId, track) = do
-      let name = maybe "unknown" (Text.unpack . unActivityId) activityId
+      let name = Text.unpack (unActivityId activityId)
           samples = toSamples (optSampleOptions options) activityId track
           body
             | optSummary options =
@@ -198,7 +177,7 @@ emitSplit options directory tracks = do
             | otherwise = encodeSamples (optFormat options) samples
       LBS.writeFile (directory </> name <> extension) body
 
-emit :: Options -> [(Maybe ActivityId, Track)] -> IO ()
+emit :: Options -> [(ActivityId, Track)] -> IO ()
 emit options tracks = write encoded
   where
     prepared =
