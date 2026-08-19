@@ -1,58 +1,25 @@
-#!/usr/bin/env bash
-# Runkeeper のエクスポートを変換して Grafana で見るまでを一括で行う。
-#
-#   ./run.sh convert <エクスポートを解凍したディレクトリ>
-#   ./run.sh up
-#   ./run.sh down
-#   ./run.sh all <エクスポートを解凍したディレクトリ>
-set -euo pipefail
+#!/bin/bash
 
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-DATA="$HERE/grafana/data"
+# 集計(1アクティビティ = 1行)。ダッシュボードの Activity 変数と一覧パネルが引く。
+runghc Main.hs export/ --summary --format json -o grafana/data/summary.json
+# トラックポイントをアクティビティごとのファイルに分割する。
+runghc Main.hs export/ --format json --split-dir grafana/data/points
 
-# nix develop 経由で runghc を叩く。direnv が効いていれば直接でもよい。
-hs() {
-  if command -v runghc >/dev/null 2>&1 && ghc-pkg list 2>/dev/null | grep -q xml-conduit; then
-    (cd "$HERE" && runghc "$@")
-  else
-    (cd "$HERE" && nix develop --command runghc "$@")
-  fi
-}
 
-convert() {
-  local source_dir="${1:-}"
-  if [[ -z "$source_dir" || ! -d "$source_dir" ]]; then
-    echo "エクスポートを解凍したディレクトリを渡してほしい。" >&2
-    echo "  ./run.sh convert ~/Downloads/runkeeper-data-export/" >&2
-    exit 1
-  fi
-  mkdir -p "$DATA"
-  echo "== 集計を生成 =="
-  hs Main.hs "$source_dir" --summary --format json -o "$DATA/summary.json"
-  echo "== アクティビティごとのトラックポイントを生成 =="
-  hs Main.hs "$source_dir" --format json --split-dir "$DATA/points"
-  echo "生成先: $DATA"
-}
+podman pod create --name runkeeper -p 3000:3000
+# grafana/data/ を :8080 で配る nginx
+podman run -d --pod runkeeper --name runkeeper-data \
+  -v "$PWD/grafana/data:/data:ro,Z" \
+  -v "$PWD/grafana/nginx.conf:/etc/nginx/nginx.conf:ro,Z" \
+  docker.io/library/nginx:alpine
+# データソースとダッシュボードは provisioning で登録済み
+podman run -d --pod runkeeper --name runkeeper-grafana \
+  -e GF_INSTALL_PLUGINS=yesoreyeram-infinity-datasource \
+  -e GF_AUTH_ANONYMOUS_ENABLED=true \
+  -e GF_AUTH_ANONYMOUS_ORG_ROLE=Admin \
+  -e GF_AUTH_DISABLE_LOGIN_FORM=true \
+  -e GF_USERS_DEFAULT_THEME=dark \
+  -v "$PWD/grafana/provisioning:/etc/grafana/provisioning:ro,Z" \
+  -v "$PWD/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z" \
+  docker.io/grafana/grafana:latest
 
-case "${1:-}" in
-  convert) shift; convert "${1:-}" ;;
-  up|down|logs) "$HERE/grafana/run.sh" "$1" ;;
-  all)
-    shift
-    convert "${1:-}"
-    "$HERE/grafana/run.sh" up
-    ;;
-  test) hs Spec.hs ;;
-  *)
-    cat >&2 <<'USAGE'
-usage:
-  ./run.sh convert <DIR>   エクスポートを解凍したディレクトリを JSON に変換する
-  ./run.sh up              Grafana を podman で起動する (http://localhost:3000)
-  ./run.sh down            停止して片付ける
-  ./run.sh logs            Grafana のログを見る
-  ./run.sh all <DIR>       変換して起動するところまで一気に
-  ./run.sh test            テストを実行する
-USAGE
-    exit 1
-    ;;
-esac

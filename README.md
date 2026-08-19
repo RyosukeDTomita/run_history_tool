@@ -1,7 +1,7 @@
 # run_history_tool
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-0a0a0a?style=for-the-badge&labelColor=ffffff)](./LICENSE)
-[![技術者倫理 遵守済み](https://img.shields.io/badge/%E6%8A%80%E8%A1%93%E8%80%85%E5%80%AB%E7%90%86-%E9%81%B5%E5%AE%88%E6%B8%88%E3%81%BF-0a0a0a?style=for-the-badge&labelColor=ffffff)](https://技術者倫理.com)
+[![技術者倫理 遵守済み](https://img.shields.io/badge/%E6%8A%80%E8%A1%93%E8%80%85%E5%80%AB%E7%90%86-%E9%81%B5%E5%AE%88%E6%B8%88%E3%81%BF-0a0a0a?style=for-the-badge&labelColor=ffffff)](https://xn--zwqt06btym6jly7j.com)
 
 [Runkeeper](https://runkeeper.com/ja/)のランニング履歴を[Grafana](https://grafana.com/ja/)で可視化するツール一式。
 
@@ -14,49 +14,93 @@
 - Haskell(GHC 9.12.2): convert gpx to json
 - Nix-Flake
 - Podman
+- Ubuntu 24.04: Host OS
+
+---
 
 ## HOW TO USE
+
+以降のコマンドはリポジトリのルートで実行する。
+
+### 0. 開発シェルに入る
+
+`direnv`を使っているなら不要
+
+```sh
+nix develop
+```
 
 ### 1. データを用意する
 
 <https://runkeeper.com/exportData> から手動で一括エクスポートして解凍する。
 
 ![dl](./assets/dl.png)
+下側のDownload your dataのほうが確実。
 
 ```shell
 unzip runkeeper-data-export.zip -d export/
 ```
 
-### 2. 変換して起動する
+### 2. GPX を JSON に変換する
+
+`grafana/data/` が Grafana から読ませるディレクトリなので、そこに出力する。
 
 ```sh
-./run.sh all export/
+mkdir -p grafana/data
+
+# 集計(1アクティビティ = 1行)。ダッシュボードの Activity 変数と一覧パネルが引く。
+runghc Main.hs export/ --summary --format json -o grafana/data/summary.json
+
+# トラックポイントをアクティビティごとのファイルに分割する。
+runghc Main.hs export/ --format json --split-dir grafana/data/points
 ```
 
-<http://localhost:3000/d/runkeeper-runs>を開く
+`Main.hs` の主なオプションは次のとおり。`--help` でも出る。
+
+| オプション | 内容 |
+| --- | --- |
+| `--summary` | トラックポイントではなく1アクティビティ1行の集計を出す |
+| `--format json\|ndjson` | 出力形式。複数アクティビティを1ファイルにまとめるなら ndjson (default: json) |
+| `-o FILE` | 出力先。省略すると標準出力 |
+| `--split-dir DIR` | アクティビティごとに DIR 配下へ分割出力する |
+| `--activity-id ID\|URL` | 出力に載せる activity_id。Runkeeper の URL を渡すと ID を抜き出す。省略時はファイル名(拡張子なし) |
+| `--smooth SEC` | 速度平滑化の窓幅(秒)。`0` で平滑化しない (default: 15) |
+| `--max-speed MPS` | この速度(m/s)を超える点を GPS ノイズとみなし累積距離から除く。`0` で無効 (default: 10) |
+
+### 3. Grafana を起動する
+
+```sh
+podman pod create --name runkeeper -p 3000:3000
+
+# grafana/data/ を :8080 で配る nginx
+podman run -d --pod runkeeper --name runkeeper-data \
+  -v "$PWD/grafana/data:/data:ro,Z" \
+  -v "$PWD/grafana/nginx.conf:/etc/nginx/nginx.conf:ro,Z" \
+  docker.io/library/nginx:alpine
+
+# データソースとダッシュボードは provisioning で登録済み
+podman run -d --pod runkeeper --name runkeeper-grafana \
+  -e GF_INSTALL_PLUGINS=yesoreyeram-infinity-datasource \
+  -e GF_AUTH_ANONYMOUS_ENABLED=true \
+  -e GF_AUTH_ANONYMOUS_ORG_ROLE=Admin \
+  -e GF_AUTH_DISABLE_LOGIN_FORM=true \
+  -e GF_USERS_DEFAULT_THEME=dark \
+  -v "$PWD/grafana/provisioning:/etc/grafana/provisioning:ro,Z" \
+  -v "$PWD/grafana/dashboards:/var/lib/grafana/dashboards:ro,Z" \
+  docker.io/grafana/grafana:latest
+```
+
+### 4. ダッシュボードを開く
+
+<http://localhost:3000/d/runkeeper-runs>
+
 認証は無効にしてあるのでそのまま見られる。
 
-個別に実行する場合は次のとおり。
+### 5. 停止する
 
 ```sh
-./run.sh convert export/   # GPX -> JSON
-./run.sh up                # Grafana 起動
-./run.sh down              # 停止して片付け
-./run.sh logs              # Grafana のログ
-./run.sh test              # テスト
+podman pod rm -f runkeeper
 ```
-
-### 3. 停止する
-
-```sh
-./run.sh down
-```
-
-中身は `podman pod rm -f runkeeper` で、pod(nginx + Grafana)をまとめて削除する。
-状態は `podman pod ps` と `podman ps -a --pod` で確認できる。
-
-変換済みの JSON は `grafana/data/` にそのまま残るので、次に見たいときは
-`./run.sh up` だけでよい。データも消したい場合は `grafana/data/` を手で削除する。
 
 ---
 
@@ -78,35 +122,10 @@ GPX が持っているのは緯度・経度・標高・時刻の4つだけなの
 
 ---
 
-## Grafana Dashboard
-
-`grafana/dashboards/runkeeper.json` を provisioning で登録している。
-
-| パネル | 内容 |
-| --- | --- |
-| Stat 6枚 | 選択したアクティビティの距離・実走時間・平均ペース・獲得標高・点数・区間数 |
-| Geomap | ルート。色は平滑化した速度 |
-| Time series | 標高(左軸)とペース(右軸) |
-| 距離の推移 | 全アクティビティの1回あたり距離 |
-| ペースの推移 | 全アクティビティの平均ペース |
-| 一覧 | 全アクティビティのテーブル |
-
-上部の `Activity` 変数で対象を切り替える。変数の一覧は `summary.json` から引いている。
-
-全アクティビティのトラックポイントを1ファイルにすると約19MBになり毎クエリで読むには重いので、
-`--split-dir` でアクティビティごとに分割し(1本あたり数十KB)、選択された1本だけを引く構成にしている。
-
----
-
 ## For Developer
 
 ```sh
-nix develop        # GHC 9.12.2 + aeson / hspec / optparse-applicative / xml-conduit
-./run.sh test      # runghc Spec.hs
-nix fmt            # treefmt (ormolu + nixfmt + mdformat)
+runghc Spec.hs # テスト
+nix fmt # treefmt(ormolu + nixfmt + mdformat)
 ```
 
-テストは純粋関数(GPX パース、距離・速度の計算、集計、JSON 出力、URL パース)を
-`testdata/sample.gpx` の実データ込みで検証する。
-
----
