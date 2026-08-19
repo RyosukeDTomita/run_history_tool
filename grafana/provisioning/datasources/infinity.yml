@@ -1,0 +1,12 @@
+apiVersion: 1
+
+datasources:
+  - name: Runkeeper
+    type: yesoreyeram-infinity-datasource
+    uid: runkeeper-infinity
+    access: proxy
+    isDefault: true
+    jsonData:
+      # 同じ pod 内の静的配信コンテナ。pod はネットワーク名前空間を共有する。
+      allowedHosts:
+        - http://localhost:8080

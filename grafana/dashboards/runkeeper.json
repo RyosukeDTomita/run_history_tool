@@ -1,0 +1,1328 @@
+{
+  "uid": "runkeeper-runs",
+  "title": "Runkeeper Runs",
+  "tags": [
+    "runkeeper"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "",
+  "time": {
+    "from": "now-2y",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "activity",
+        "label": "Activity",
+        "type": "query",
+        "datasource": {
+          "type": "yesoreyeram-infinity-datasource",
+          "uid": "runkeeper-infinity"
+        },
+        "refresh": 1,
+        "sort": 4,
+        "includeAll": false,
+        "multi": false,
+        "query": {
+          "queryType": "infinity",
+          "infinityQuery": {
+            "refId": "var",
+            "datasource": {
+              "type": "yesoreyeram-infinity-datasource",
+              "uid": "runkeeper-infinity"
+            },
+            "type": "json",
+            "source": "url",
+            "format": "table",
+            "parser": "backend",
+            "url": "http://localhost:8080/summary.json",
+            "url_options": {
+              "method": "GET",
+              "data": ""
+            },
+            "root_selector": "",
+            "filterExpression": "",
+            "columns": [
+              {
+                "selector": "activity_id",
+                "text": "activity_id",
+                "type": "string"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "row",
+      "title": "選択したアクティビティ",
+      "id": 100,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "距離",
+      "id": 1,
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "activity_id == \"${activity}\"",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "activity_id",
+              "text": "activity_id",
+              "type": "string"
+            },
+            {
+              "selector": "name",
+              "text": "name",
+              "type": "string"
+            },
+            {
+              "selector": "distance_km",
+              "text": "distance_km",
+              "type": "number"
+            },
+            {
+              "selector": "duration_s",
+              "text": "duration_s",
+              "type": "number"
+            },
+            {
+              "selector": "moving_time_s",
+              "text": "moving_time_s",
+              "type": "number"
+            },
+            {
+              "selector": "avg_pace_s_per_km",
+              "text": "avg_pace_s_per_km",
+              "type": "number"
+            },
+            {
+              "selector": "elev_gain_m",
+              "text": "elev_gain_m",
+              "type": "number"
+            },
+            {
+              "selector": "points",
+              "text": "points",
+              "type": "number"
+            },
+            {
+              "selector": "segments",
+              "text": "segments",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^distance_km$/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "text",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "lengthkm",
+          "decimals": 2
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "実走時間",
+      "id": 2,
+      "gridPos": {
+        "x": 4,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "activity_id == \"${activity}\"",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "activity_id",
+              "text": "activity_id",
+              "type": "string"
+            },
+            {
+              "selector": "name",
+              "text": "name",
+              "type": "string"
+            },
+            {
+              "selector": "distance_km",
+              "text": "distance_km",
+              "type": "number"
+            },
+            {
+              "selector": "duration_s",
+              "text": "duration_s",
+              "type": "number"
+            },
+            {
+              "selector": "moving_time_s",
+              "text": "moving_time_s",
+              "type": "number"
+            },
+            {
+              "selector": "avg_pace_s_per_km",
+              "text": "avg_pace_s_per_km",
+              "type": "number"
+            },
+            {
+              "selector": "elev_gain_m",
+              "text": "elev_gain_m",
+              "type": "number"
+            },
+            {
+              "selector": "points",
+              "text": "points",
+              "type": "number"
+            },
+            {
+              "selector": "segments",
+              "text": "segments",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^moving_time_s$/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "text",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "平均ペース",
+      "id": 3,
+      "gridPos": {
+        "x": 8,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "activity_id == \"${activity}\"",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "activity_id",
+              "text": "activity_id",
+              "type": "string"
+            },
+            {
+              "selector": "name",
+              "text": "name",
+              "type": "string"
+            },
+            {
+              "selector": "distance_km",
+              "text": "distance_km",
+              "type": "number"
+            },
+            {
+              "selector": "duration_s",
+              "text": "duration_s",
+              "type": "number"
+            },
+            {
+              "selector": "moving_time_s",
+              "text": "moving_time_s",
+              "type": "number"
+            },
+            {
+              "selector": "avg_pace_s_per_km",
+              "text": "avg_pace_s_per_km",
+              "type": "number"
+            },
+            {
+              "selector": "elev_gain_m",
+              "text": "elev_gain_m",
+              "type": "number"
+            },
+            {
+              "selector": "points",
+              "text": "points",
+              "type": "number"
+            },
+            {
+              "selector": "segments",
+              "text": "segments",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^avg_pace_s_per_km$/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "text",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "獲得標高",
+      "id": 4,
+      "gridPos": {
+        "x": 12,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "activity_id == \"${activity}\"",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "activity_id",
+              "text": "activity_id",
+              "type": "string"
+            },
+            {
+              "selector": "name",
+              "text": "name",
+              "type": "string"
+            },
+            {
+              "selector": "distance_km",
+              "text": "distance_km",
+              "type": "number"
+            },
+            {
+              "selector": "duration_s",
+              "text": "duration_s",
+              "type": "number"
+            },
+            {
+              "selector": "moving_time_s",
+              "text": "moving_time_s",
+              "type": "number"
+            },
+            {
+              "selector": "avg_pace_s_per_km",
+              "text": "avg_pace_s_per_km",
+              "type": "number"
+            },
+            {
+              "selector": "elev_gain_m",
+              "text": "elev_gain_m",
+              "type": "number"
+            },
+            {
+              "selector": "points",
+              "text": "points",
+              "type": "number"
+            },
+            {
+              "selector": "segments",
+              "text": "segments",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^elev_gain_m$/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "text",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "lengthm",
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "トラックポイント数",
+      "id": 5,
+      "gridPos": {
+        "x": 16,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "activity_id == \"${activity}\"",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "activity_id",
+              "text": "activity_id",
+              "type": "string"
+            },
+            {
+              "selector": "name",
+              "text": "name",
+              "type": "string"
+            },
+            {
+              "selector": "distance_km",
+              "text": "distance_km",
+              "type": "number"
+            },
+            {
+              "selector": "duration_s",
+              "text": "duration_s",
+              "type": "number"
+            },
+            {
+              "selector": "moving_time_s",
+              "text": "moving_time_s",
+              "type": "number"
+            },
+            {
+              "selector": "avg_pace_s_per_km",
+              "text": "avg_pace_s_per_km",
+              "type": "number"
+            },
+            {
+              "selector": "elev_gain_m",
+              "text": "elev_gain_m",
+              "type": "number"
+            },
+            {
+              "selector": "points",
+              "text": "points",
+              "type": "number"
+            },
+            {
+              "selector": "segments",
+              "text": "segments",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^points$/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "text",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "stat",
+      "title": "区間数",
+      "id": 6,
+      "gridPos": {
+        "x": 20,
+        "y": 1,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "activity_id == \"${activity}\"",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "activity_id",
+              "text": "activity_id",
+              "type": "string"
+            },
+            {
+              "selector": "name",
+              "text": "name",
+              "type": "string"
+            },
+            {
+              "selector": "distance_km",
+              "text": "distance_km",
+              "type": "number"
+            },
+            {
+              "selector": "duration_s",
+              "text": "duration_s",
+              "type": "number"
+            },
+            {
+              "selector": "moving_time_s",
+              "text": "moving_time_s",
+              "type": "number"
+            },
+            {
+              "selector": "avg_pace_s_per_km",
+              "text": "avg_pace_s_per_km",
+              "type": "number"
+            },
+            {
+              "selector": "elev_gain_m",
+              "text": "elev_gain_m",
+              "type": "number"
+            },
+            {
+              "selector": "points",
+              "text": "points",
+              "type": "number"
+            },
+            {
+              "selector": "segments",
+              "text": "segments",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^segments$/",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "auto",
+        "colorMode": "text",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "geomap",
+      "title": "ルート (色 = 平滑化した速度)",
+      "id": 10,
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 12
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/points/${activity}.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "lat",
+              "text": "lat",
+              "type": "number"
+            },
+            {
+              "selector": "lon",
+              "text": "lon",
+              "type": "number"
+            },
+            {
+              "selector": "ele_m",
+              "text": "ele_m",
+              "type": "number"
+            },
+            {
+              "selector": "cum_dist_m",
+              "text": "cum_dist_m",
+              "type": "number"
+            },
+            {
+              "selector": "speed_mps_smooth",
+              "text": "speed_mps_smooth",
+              "type": "number"
+            },
+            {
+              "selector": "pace_s_per_km_smooth",
+              "text": "pace_s_per_km_smooth",
+              "type": "number"
+            },
+            {
+              "selector": "elapsed_s",
+              "text": "elapsed_s",
+              "type": "number"
+            },
+            {
+              "selector": "seg",
+              "text": "seg",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "options": {
+        "view": {
+          "id": "fit",
+          "allLayers": true
+        },
+        "basemap": {
+          "type": "default",
+          "name": "Basemap"
+        },
+        "layers": [
+          {
+            "type": "markers",
+            "name": "route",
+            "location": {
+              "mode": "coords",
+              "latitude": "lat",
+              "longitude": "lon"
+            },
+            "config": {
+              "style": {
+                "size": {
+                  "field": "",
+                  "fixed": 4,
+                  "min": 2,
+                  "max": 8
+                },
+                "color": {
+                  "field": "speed_mps_smooth",
+                  "fixed": "dark-green"
+                },
+                "opacity": 0.9,
+                "symbol": {
+                  "mode": "fixed",
+                  "fixed": "img/icons/marker/circle.svg"
+                }
+              }
+            },
+            "tooltip": true
+          }
+        ],
+        "controls": {
+          "showZoom": true,
+          "showAttribution": true
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "continuous-GrYlRd"
+          },
+          "unit": "velocityms"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "標高 と ペース",
+      "id": 11,
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 12
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/points/${activity}.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "lat",
+              "text": "lat",
+              "type": "number"
+            },
+            {
+              "selector": "lon",
+              "text": "lon",
+              "type": "number"
+            },
+            {
+              "selector": "ele_m",
+              "text": "ele_m",
+              "type": "number"
+            },
+            {
+              "selector": "cum_dist_m",
+              "text": "cum_dist_m",
+              "type": "number"
+            },
+            {
+              "selector": "speed_mps_smooth",
+              "text": "speed_mps_smooth",
+              "type": "number"
+            },
+            {
+              "selector": "pace_s_per_km_smooth",
+              "text": "pace_s_per_km_smooth",
+              "type": "number"
+            },
+            {
+              "selector": "elapsed_s",
+              "text": "elapsed_s",
+              "type": "number"
+            },
+            {
+              "selector": "seg",
+              "text": "seg",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "spanNulls": false,
+            "showPoints": "never"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "ele_m"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthm"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pace_s_per_km_smooth"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              },
+              {
+                "id": "custom.axisPlacement",
+                "value": "right"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byNames",
+              "options": {
+                "mode": "include",
+                "names": [
+                  "lat",
+                  "lon",
+                  "cum_dist_m",
+                  "speed_mps_smooth",
+                  "elapsed_s",
+                  "seg"
+                ]
+              }
+            },
+            "properties": [
+              {
+                "id": "custom.hideFrom",
+                "value": {
+                  "legend": true,
+                  "tooltip": false,
+                  "viz": true
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "row",
+      "title": "全アクティビティ",
+      "id": 200,
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 24,
+        "h": 1
+      },
+      "collapsed": false,
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "1回あたりの距離の推移",
+      "id": 20,
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "distance_km",
+              "text": "distance_km",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "lengthkm",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 5,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "平均ペースの推移 (小さいほど速い)",
+      "id": 21,
+      "gridPos": {
+        "x": 12,
+        "y": 18,
+        "w": 12,
+        "h": 9
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "avg_pace_s_per_km",
+              "text": "avg_pace_s_per_km",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "drawStyle": "points",
+            "pointSize": 5,
+            "lineWidth": 0
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": false
+        },
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "type": "table",
+      "title": "全アクティビティ一覧",
+      "id": 22,
+      "gridPos": {
+        "x": 0,
+        "y": 27,
+        "w": 24,
+        "h": 11
+      },
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "runkeeper-infinity"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "runkeeper-infinity"
+          },
+          "type": "json",
+          "source": "url",
+          "format": "table",
+          "parser": "backend",
+          "url": "http://localhost:8080/summary.json",
+          "url_options": {
+            "method": "GET",
+            "data": ""
+          },
+          "root_selector": "",
+          "filterExpression": "",
+          "columns": [
+            {
+              "selector": "time",
+              "text": "time",
+              "type": "timestamp"
+            },
+            {
+              "selector": "activity_id",
+              "text": "activity_id",
+              "type": "string"
+            },
+            {
+              "selector": "name",
+              "text": "name",
+              "type": "string"
+            },
+            {
+              "selector": "distance_km",
+              "text": "distance_km",
+              "type": "number"
+            },
+            {
+              "selector": "duration_s",
+              "text": "duration_s",
+              "type": "number"
+            },
+            {
+              "selector": "moving_time_s",
+              "text": "moving_time_s",
+              "type": "number"
+            },
+            {
+              "selector": "avg_pace_s_per_km",
+              "text": "avg_pace_s_per_km",
+              "type": "number"
+            },
+            {
+              "selector": "elev_gain_m",
+              "text": "elev_gain_m",
+              "type": "number"
+            },
+            {
+              "selector": "points",
+              "text": "points",
+              "type": "number"
+            },
+            {
+              "selector": "segments",
+              "text": "segments",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "distance_km"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthkm"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byNames",
+              "options": {
+                "mode": "include",
+                "names": [
+                  "duration_s",
+                  "moving_time_s",
+                  "avg_pace_s_per_km"
+                ]
+              }
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "elev_gain_m"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "lengthm"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "time",
+            "desc": true
+          }
+        ]
+      }
+    }
+  ]
+}

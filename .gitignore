@@ -1,0 +1,8 @@
+.direnv/
+result
+*.hi
+*.o
+
+# Runkeeper からエクスポートした個人データと、そこから生成した JSON。
+/export/
+/grafana/data/
